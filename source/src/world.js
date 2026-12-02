@@ -435,9 +435,20 @@ function makeWorld(D, T, flyPts, POSES) {
   const SCH = [[-2, -36, -10, 15, 650, 0.3, 1, 0.945], [8, -30, -70, 22, 520, 0.32, -1], [48, -30, 14, 18, 450, 0.3, 1], [-58, -30, -8, 11, 520, 0.28, -1, 0.3], [8, -36, 84, 16, 400, 0.28, 1],
     [-90, -28, -70, 25, 380, 0.3, 1], [95, -30, 70, 25, 380, 0.3, -1], [0, -22, 20, 30, 480, 0.34, -1], [-30, -30, -100, 18, 380, 0.3, 1], [16, -36, 30, 12, 380, 0.3, 1], [-48, -34, -58, 12, 380, 0.3, -1], [-45, -35, 38, 14, 400, 0.3, 1],
     [20, -26, -40, 14, 340, 0.3, 1], [-70, -32, 30, 16, 340, 0.3, -1], [30, -24, 60, 18, 340, 0.32, 1], [-10, -20, -60, 20, 360, 0.3, -1]];
-  // species is encoded in the per-fish seed (b.x): .0-.55 default, .55-.70 clownfish, .70-.82 angelfish,
-  // .82-.90 pufferfish (grown 2.1x), .90-1.0 glowfish
-  for (const s of SCH) { const ss = s[7] === undefined ? rnd() : s[7]; for (let i = 0; i < s[4]; i++) { const sp = rnd(); fish.push(s[0], s[1], s[2], s[3], sp, s[6] * 1.9 / s[3], s[5] * (sp >= 0.82 && sp < 0.9 ? 2.1 : 1), ss); } }
+  // species is encoded in the per-fish seed (b.x): default .0-.45, eel-fish .45-.55, clownfish .55-.70,
+  // angelfish-disc .70-.82, pufferfish .82-.90, glowfish .90-1.0. The three new species get their own
+  // instance buffers (fishAngel, fishEel, fishPuffer) and meshes; the old grown-puffer (2.1x on the
+  // plain mesh) and the old angelfish colour on the plain mesh are gone. Shares are carved out of the
+  // old default population, so the school total stays the same: about 15% angel, 10% eel, 10% puffer.
+  const fishAngel = [], fishEel = [], fishPuffer = [];
+  for (const s of SCH) { const ss = s[7] === undefined ? rnd() : s[7]; for (let i = 0; i < s[4]; i++) {
+    const k = rnd(); let dst = fish, sp;
+    if (k < 0.15) { dst = fishAngel; sp = 0.70 + rnd() * 0.12; }
+    else if (k < 0.25) { dst = fishEel; sp = 0.45 + rnd() * 0.10; }
+    else if (k < 0.35) { dst = fishPuffer; sp = 0.82 + rnd() * 0.08; }
+    else { const r = rnd() * 0.7; sp = r < 0.45 ? r : r < 0.60 ? 0.55 + (r - 0.45) : 0.90 + (r - 0.60); }
+    dst.push(s[0], s[1], s[2], s[3], sp, s[6] * 1.9 / s[3], s[5], ss);
+  } }
   const mantas = [];
   for (const m of [[1, -28, 3.5, 14, 3.012, 0.085, 3.6, 0.1], [49, -31, 24.5, 5, 0.029, -0.08, 3.7, 0.4], [0, -14, -80, 34, 0.3, 0.06, 5.2, 0.7], [-50, -18, 20, 26, 5, -0.075, 3.8, 0.55], [10, -16, 86, 26, 2.2, 0.07, 4.4, 0.85], [20, -11, -20, 46, 4.2, -0.045, 5.6, 0.25]]) mantas.push(...m);
 
@@ -499,7 +510,7 @@ function makeWorld(D, T, flyPts, POSES) {
     for (let c = 0; c < nCells; c++) { const a = L[c]; for (let i = 0; i < a.length; i += 12) { for (let j = 0; j < 12; j++) data[k++] = a[i + j]; lo[c] = min(lo[c], a[i + 1] - 3); hi[c] = max(hi[c], a[i + 1] + 3); } }
     return { data, n, start, lo, hi };
   };
-  return { gy, glints: new Float32Array(glints), chunks: chunks.map(packC), props: props.map(packC), big: pack(big), bigF: pack(big, 2, 1.5), small: pack(small), solids: { data: new Float32Array(sol.data), ranges: sol.ranges }, bubbles: new Float32Array(bubbles), volD, gm, fish: new Float32Array(fish), mantas: new Float32Array(mantas), jelly: new Float32Array(jelly), worm: new Float32Array(worm), shark: new Float32Array(shark), whale: new Float32Array(whale), turtle: new Float32Array(turtle), mermaid: new Float32Array(mermaid), ray: new Float32Array(ray), octopus: new Float32Array(octopus), kraken: new Float32Array(kraken), eel: new Float32Array(eel), serpent: new Float32Array(serpent), lure: new Float32Array(lure), longneck: new Float32Array(longneck), snow, map: MESAS.map(m => [m[0], m[1], m[2], m[3], m[4]]) };
+  return { gy, glints: new Float32Array(glints), chunks: chunks.map(packC), props: props.map(packC), big: pack(big), bigF: pack(big, 2, 1.5), small: pack(small), solids: { data: new Float32Array(sol.data), ranges: sol.ranges }, bubbles: new Float32Array(bubbles), volD, gm, fish: new Float32Array(fish), fishAngel: new Float32Array(fishAngel), fishEel: new Float32Array(fishEel), fishPuffer: new Float32Array(fishPuffer), mantas: new Float32Array(mantas), jelly: new Float32Array(jelly), worm: new Float32Array(worm), shark: new Float32Array(shark), whale: new Float32Array(whale), turtle: new Float32Array(turtle), mermaid: new Float32Array(mermaid), ray: new Float32Array(ray), octopus: new Float32Array(octopus), kraken: new Float32Array(kraken), eel: new Float32Array(eel), serpent: new Float32Array(serpent), lure: new Float32Array(lure), longneck: new Float32Array(longneck), snow, map: MESAS.map(m => [m[0], m[1], m[2], m[3], m[4]]) };
 }
 const fract = (x) => x - floor(x);
 
@@ -665,6 +676,58 @@ function meshFish() {
   for (let i = 0; i < 4; i++) for (let k = 0; k < 6; k++) { const k2 = (k + 1) % 6; m.quad(rings[i][k], rings[i + 1][k], rings[i + 1][k2], rings[i][k2]); }
   const a = m.v(-0.33, 0, 0), b = m.v(-0.56, 0.2, 0), c = m.v(-0.47, 0, 0), d = m.v(-0.56, -0.2, 0);
   m.tri(a, b, c); m.tri(a, c, d);
+  return m;
+}
+// v2.9.2 schooling species: three new meshes with real shapes (not colour variants), all facing +x
+// like meshFish, all drawn by the same pFish pipeline (vsFish + fsFish) with the seed picking the
+// colour branch. Fins are flatTri pairs: two parallel triangles with opposite windings on distinct
+// vertices, so each side keeps a real non-zero normal. The shared fin() helper cannot do this: its
+// two opposite windings share the same vertices, so their normals cancel to zero (measured on the
+// v2.9 monsters: meshLure has 13 zero-normals, meshLongneck 12, all on fin vertices).
+function flatTri(m, a, b, c) {
+  const ux = b[0] - a[0], uy = b[1] - a[1], uz = b[2] - a[2], vx = c[0] - a[0], vy = c[1] - a[1], vz = c[2] - a[2];
+  let nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx;
+  const l = hypot(nx, ny, nz) || 1; nx /= l; ny /= l; nz /= l;
+  const e = 0.006;
+  const a1 = m.v(a[0] + nx * e, a[1] + ny * e, a[2] + nz * e), b1 = m.v(b[0] + nx * e, b[1] + ny * e, b[2] + nz * e), c1 = m.v(c[0] + nx * e, c[1] + ny * e, c[2] + nz * e);
+  m.tri(a1, b1, c1);
+  const a2 = m.v(a[0] - nx * e, a[1] - ny * e, a[2] - nz * e), b2 = m.v(b[0] - nx * e, b[1] - ny * e, b[2] - nz * e), c2 = m.v(c[0] - nx * e, c[1] - ny * e, c[2] - nz * e);
+  m.tri(a2, c2, b2);
+}
+// angelfish-disc: a tall thin diamond/disc body, much taller than wide, with long trailing dorsal
+// and anal fins and a small tail fan. About 1.05 long, 0.84 tall, 0.06 thick.
+function meshAngel() {
+  const m = new Mesh();
+  bodyRings(m, [0.5, 0.32, 0.05, -0.2, -0.38], [0.02, 0.28, 0.42, 0.38, 0.06], [0.01, 0.025, 0.03, 0.025, 0.012]);
+  flatTri(m, [0.28, 0.26, 0], [-0.12, 0.58, 0], [-0.30, 0.38, 0]); // dorsal fin, trailing tip up-back
+  flatTri(m, [0.20, -0.26, 0], [-0.30, -0.36, 0], [-0.12, -0.56, 0]); // anal fin, trailing tip down-back
+  flatTri(m, [-0.36, 0, 0], [-0.58, 0.18, 0], [-0.50, 0, 0]); // tail fan, upper
+  flatTri(m, [-0.36, 0, 0], [-0.50, 0, 0], [-0.58, -0.18, 0]); // tail fan, lower
+  return m;
+}
+// eel-fish: a long thin tube body, about 2.2 long and 0.12 thick, with a slight S-curve baked in
+// (z = 0.15 * sin(2x)) and a small tail fin. No pectoral fins. This is a small schooling species:
+// do not confuse it with the big moray eel creature, which is untouched.
+function meshEelFish() {
+  const m = new Mesh();
+  const pts = [], rad = [0.012, 0.045, 0.058, 0.06, 0.06, 0.058, 0.055, 0.05, 0.04, 0.028, 0.015];
+  for (let k = 0; k <= 10; k++) { const x = 1.1 - k * 0.22; pts.push([x, 0, 0.15 * sin(x * 2)]); }
+  m.tube(pts, (k) => rad[k], 6, true);
+  const tz = 0.15 * sin(-1.1 * 2); // tail tip z, about -0.12
+  flatTri(m, [-1.02, 0, tz], [-1.26, 0.09, tz], [-1.20, 0, tz]); // tail fin, upper
+  flatTri(m, [-1.02, 0, tz], [-1.20, 0, tz], [-1.26, -0.09, tz]); // tail fin, lower
+  return m;
+}
+// pufferfish: a near-spherical lathe ball body about 0.9 across, with two small pectoral fins
+// and a tiny tail fin. About 0.9 long, 0.9 tall, 0.9 thick.
+function meshPuffer() {
+  const m = new Mesh();
+  const ball = meshLathe([[0.01, -0.45, 1], [0.28, -0.36, 1], [0.42, -0.18, 1], [0.45, 0, 1], [0.42, 0.18, 1], [0.28, 0.36, 1], [0.01, 0.45, 1]], 12, 0);
+  m.p.push(...ball.p); m.i.push(...ball.i); m.aux.push(...ball.aux);
+  flatTri(m, [0.10, -0.08, 0.38], [-0.18, -0.08, 0.44], [-0.02, -0.08, 0.55]); // pectoral fin, right
+  flatTri(m, [0.10, -0.08, -0.38], [-0.02, -0.08, -0.55], [-0.18, -0.08, -0.44]); // pectoral fin, left
+  flatTri(m, [-0.42, 0, 0], [-0.58, 0.10, 0], [-0.52, 0, 0]); // tail fin, upper
+  flatTri(m, [-0.42, 0, 0], [-0.52, 0, 0], [-0.58, -0.10, 0]); // tail fin, lower
   return m;
 }
 // jellyfish: lathe bell (aux 0) + 8 tentacle tubes (aux 1), bell rim at y 0, tentacles hanging to about -1.7

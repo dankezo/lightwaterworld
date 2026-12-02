@@ -341,6 +341,8 @@ meshes.push(meshTower().build(), meshColumn().build(), meshDome().build(), meshG
 meshes.push(meshTurtle().build(), meshShark().build(), meshWhale().build(), meshMermaid().build());
 // Ocean City v2.9: ids 42-43 (anglerfish, plesiosaurus - procedural, rebuilt from the game's own helpers)
 meshes.push(meshLure().build(), meshLongneck().build());
+// v2.9.2: ids 44-46 (schooling angelfish-disc, eel-fish, pufferfish - procedural, same pFish pipeline)
+meshes.push(meshAngel().build(), meshEelFish().build(), meshPuffer().build());
 let nV = 0, nI = 0;
 for (const m of meshes) { m.v0 = nV; m.i0 = nI; nV += m.nv; nI += m.ib.length; }
 const allV = new Uint8Array(nV * 16), allI = new Uint32Array(nI);
@@ -352,14 +354,15 @@ const solidData = new Float32Array((nSolid + 1) * 12); solidData.set(Wd.solids.d
 const ibSolids = buf(solidData, BU.VERTEX);
 const ibChunk = Wd.chunks.map((c) => buf(c.data, BU.VERTEX)), ibProp = Wd.props.map((c) => buf(c.data, BU.VERTEX));
 const ibBig = buf(new Uint8Array(Wd.big.buf), BU.VERTEX), ibBigF = buf(new Uint8Array(Wd.bigF.buf), BU.VERTEX), ibSmall = buf(new Uint8Array(Wd.small.buf), BU.VERTEX);
-const ibFish = buf(Wd.fish, BU.VERTEX), ibManta = buf(Wd.mantas, BU.VERTEX), ibJelly = buf(Wd.jelly, BU.VERTEX), ibWorm = buf(Wd.worm, BU.VERTEX), ibBubbles = buf(Wd.bubbles, BU.VERTEX), ibSnowB = buf(Wd.snow, BU.VERTEX);
+const ibFish = buf(Wd.fish, BU.VERTEX), ibFishAngel = buf(Wd.fishAngel, BU.VERTEX), ibFishEel = buf(Wd.fishEel, BU.VERTEX), ibFishPuffer = buf(Wd.fishPuffer, BU.VERTEX), ibManta = buf(Wd.mantas, BU.VERTEX), ibJelly = buf(Wd.jelly, BU.VERTEX), ibWorm = buf(Wd.worm, BU.VERTEX), ibBubbles = buf(Wd.bubbles, BU.VERTEX), ibSnowB = buf(Wd.snow, BU.VERTEX);
 const ibShark = buf(Wd.shark, BU.VERTEX), ibWhale = buf(Wd.whale, BU.VERTEX), ibTurtle = buf(Wd.turtle, BU.VERTEX), ibMermaid = buf(Wd.mermaid, BU.VERTEX), ibRay = buf(Wd.ray, BU.VERTEX), ibOctopus = buf(Wd.octopus, BU.VERTEX), ibKraken = buf(Wd.kraken, BU.VERTEX), ibEel = buf(Wd.eel, BU.VERTEX), ibSerpent = buf(Wd.serpent, BU.VERTEX), ibLure = buf(Wd.lure, BU.VERTEX), ibLongneck = buf(Wd.longneck, BU.VERTEX);
 const ibGl = buf(Wd.glints, BU.VERTEX), nGl = Wd.glints.length / 8;
-const nFish = Wd.fish.length / 8, nManta = Wd.mantas.length / 8, nJelly = Wd.jelly.length / 8, nWorm = Wd.worm.length / 8, nBub = Wd.bubbles.length / 8, nSnow = Wd.snow.length / 4;
+const nFish = Wd.fish.length / 8, nFishAngel = Wd.fishAngel.length / 8, nFishEel = Wd.fishEel.length / 8, nFishPuffer = Wd.fishPuffer.length / 8, nManta = Wd.mantas.length / 8, nJelly = Wd.jelly.length / 8, nWorm = Wd.worm.length / 8, nBub = Wd.bubbles.length / 8, nSnow = Wd.snow.length / 4;
 const nShark = Wd.shark.length / 8, nWhale = Wd.whale.length / 8, nTurtle = Wd.turtle.length / 8, nMermaid = Wd.mermaid.length / 8, nRay = Wd.ray.length / 8, nOctopus = Wd.octopus.length / 8, nKraken = Wd.kraken.length / 8, nEel = Wd.eel.length / 8, nSerpent = Wd.serpent.length / 8, nLure = Wd.lure.length / 8, nLongneck = Wd.longneck.length / 8;
 const MANTA = meshes[12], FISH = meshes[13], JELLY = meshes[26], WORM = meshes[27];
 const TURTLE = meshes[38], SHARK = meshes[39], WHALE = meshes[40], MERMAID = meshes[41];
 const LURE = meshes[42], LONGNECK = meshes[43];
+const ANGEL = meshes[44], EELFISH = meshes[45], PUFFER = meshes[46]; // v2.9.2 schooling species
 Q.writeTexture({ texture: tVol }, Wd.volD, { bytesPerRow: NX, rowsPerImage: NY / 2 }, [NX / 2, NY / 2, NZ / 2]);
 Q.writeTexture({ texture: tMap }, Wd.gm, { bytesPerRow: 2048 }, [512, 512]);
 
@@ -454,7 +457,7 @@ if (hasTS) {
 // ---------------------------------------------------------------- frame
 let hud = false, third = false, eye = false; // god mode only: the camera flies free, no fish; the 1-6 keys jump to viewpoints
 // (no V toggle: god mode is the only view; the 1-6 keys jump to viewpoints)
-let kf = 0, kb = 0, kl = 0, kr = 0, ku = 0, kd = 0, ks = 0, mdx = 0, mdy = 0, lkx = 0, lky = 0, hN = 0, hMax = 0, hMin = 1e9, hPer = 1e9, hLate = 0, hTot = 0, tN = 0, tx0 = 0, ty0 = 0, tx = 0, ty = 0;
+let kf = 0, kb = 0, kl = 0, kr = 0, ku = 0, kd = 0, ks = 0, yawL = 0, yawR = 0, mdx = 0, mdy = 0, lkx = 0, lky = 0, hN = 0, hMax = 0, hMin = 1e9, hPer = 1e9, hLate = 0, hTot = 0, tN = 0, tx0 = 0, ty0 = 0, tx = 0, ty = 0;
 // multi-touch (v2.9): one touch identifier per control, so two sticks can run at once.
 // dragId = open-water canvas drag (the old single-finger steer); joyLId/joyRId = the two sticks.
 // touchIds is every live touch across canvas and sticks, and tN is its size. dragIds is only the live
@@ -544,6 +547,10 @@ function render() {
   }
   r.setPipeline(pManta); r.setVertexBuffer(1, ibManta); r.drawIndexed(MANTA.ib.length, nManta, MANTA.i0, MANTA.v0, 0);
   r.setPipeline(pFish); r.setVertexBuffer(1, ibFish); r.drawIndexed(FISH.ib.length, nFish, FISH.i0, FISH.v0, 0);
+  // v2.9.2 schooling species: same pFish pipeline, own mesh + own instance buffer each
+  r.setVertexBuffer(1, ibFishAngel); r.drawIndexed(ANGEL.ib.length, nFishAngel, ANGEL.i0, ANGEL.v0, 0);
+  r.setVertexBuffer(1, ibFishEel); r.drawIndexed(EELFISH.ib.length, nFishEel, EELFISH.i0, EELFISH.v0, 0);
+  r.setVertexBuffer(1, ibFishPuffer); r.drawIndexed(PUFFER.ib.length, nFishPuffer, PUFFER.i0, PUFFER.v0, 0);
   r.setPipeline(pJelly); r.setVertexBuffer(1, ibJelly); r.drawIndexed(JELLY.ib.length, nJelly, JELLY.i0, JELLY.v0, 0);
   r.setPipeline(pWorm); r.setVertexBuffer(1, ibWorm); r.drawIndexed(WORM.ib.length, nWorm, WORM.i0, WORM.v0, 0);
   // Ocean City creatures (v2.0)
@@ -744,13 +751,17 @@ function frame(now) {
   } else { autoT = autoN = autoSum = 0; }
   F[TIME] += dt;
   {
-    // touch hold-to-turn: a held offset keeps turning, whether it is the right stick or an open-water drag
-    if (joyRId >= 0) { lkx += joyRX * 1.5 * dt; lky += joyRY * dt; }
+    // touch hold-to-turn: a held offset keeps turning, whether it is the left stick (yaw, v2.9.2:
+    // the left stick turns instead of strafing), the right stick, or an open-water drag
+    if (joyLId >= 0) { lkx += joyLX * 2.0 * dt; }
+    if (joyRId >= 0) { lkx += joyRX * 2.0 * dt; lky += joyRY * dt; }
     else if (dragId >= 0) {
       const tr = 4 / (innerWidth < innerHeight ? innerWidth : innerHeight); let jx = (tx - tx0) * tr, jy = (ty - ty0) * tr;
       jx = jx > 1 ? 1 : jx < -1 ? -1 : jx; jy = jy > 1 ? 1 : jy < -1 ? -1 : jy;
       lkx += jx * 1.5 * dt; lky += jy * dt;
     }
+    // arrow keys: held left/right turn at the same 2.0 rad/s as the sticks
+    lkx += (yawR - yawL) * 2.0 * dt;
     // mouse look through a single fast low-pass stage (was two cascaded stages at 30/s: too much lag, the view felt like it was dragging behind the mouse)
     const kq = 1 - exp(-dt * 60); lkx += mdx * 0.0022; lky += mdy * 0.0035; mdx = 0; mdy = 0; // the mouse pitches up/down harder than it yaws, so a flick up lifts the view
     const dyw = lkx * kq, dpt = lky * kq; lkx -= dyw; lky -= dpt;
@@ -777,16 +788,17 @@ function frame(now) {
 }
 
 // ---------------------------------------------------------------- input
-// jump to viewpoint i (keys 1-6 and the single touch View button share this path); the touch
-// button shows which view is current (v2.9.1: one button cycles 1-6, the 6-button row is gone)
+// jump to viewpoint i (keys 1-6 and the touch eye icon share this path); the eye
+// icon badge shows which view is current (v2.9.2: eye icon replaces the View pill)
 let viewI = 0;
 const setView = (i) => {
   viewI = i; third = false; eye = false; F[VX] = F[VY] = F[VZ] = 0; lookAt(...POSES[i]);
-  const vb = $('viewBtn'); if (vb) vb.textContent = `View ${i + 1}/6`;
+  const eb = $('eyeBadge'); if (eb) eb.textContent = `${i + 1}`;
 };
 const key = (e, v) => {
   switch (e.code) {
     case 'KeyW': kf = v; break; case 'KeyS': kb = v; break; case 'KeyA': kl = v; break; case 'KeyD': kr = v; break;
+    case 'ArrowUp': kf = v; break; case 'ArrowDown': kb = v; break; case 'ArrowLeft': yawL = v; break; case 'ArrowRight': yawR = v; break;
     case 'KeyE': ku = v; break; case 'KeyQ': kd = v; break; case 'Space': ku = v; break; case 'ShiftLeft': case 'ShiftRight': ks = v; break;
     default: if (v && !e.repeat) {
       if (e.code === 'KeyH') { hud = !hud; hTot = 0; hPer = 1e9; info.textContent = ''; }
@@ -796,16 +808,20 @@ const key = (e, v) => {
     }
   }
 };
-// behind the menu only the stats and mute keys work; P pauses and resumes from anywhere
+// behind the menu only the stats and mute keys work, plus ArrowUp/Down scroll the menu panel;
+// P pauses and resumes from anywhere
 addEventListener('keydown', (e) => {
   if (e.code === 'KeyP' && !e.repeat) { sound(); if (menu) go(); else ui(true); return; }
+  if (menu && (e.code === 'ArrowUp' || e.code === 'ArrowDown')) {
+    e.preventDefault(); const m = $('m'); if (m) m.scrollTop += e.code === 'ArrowDown' ? 120 : -120; return;
+  }
   if (menu && e.code !== 'KeyH' && e.code !== 'KeyM') return;
-  if (e.code === 'Space') e.preventDefault(); // Space dives: stop the page scroll and the button press
+  if (e.code === 'Space' || e.code.startsWith('Arrow')) e.preventDefault(); // Space dives and arrows fly/turn: stop the page scroll and the button press
   sound(); key(e, 1);
 });
 addEventListener('keyup', (e) => key(e, 0));
 const release = () => {
-  kf = kb = kl = kr = ku = kd = ks = 0; dragId = joyLId = joyRId = -1; joyLX = joyLY = joyRX = joyRY = 0;
+  kf = kb = kl = kr = ku = kd = ks = 0; yawL = yawR = 0; dragId = joyLId = joyRId = -1; joyLX = joyLY = joyRX = joyRY = 0;
   touchIds.clear(); dragIds.clear(); tN = 0;
   const kL = $('knobL'), kR = $('knobR'); if (kL) kL.style.transform = ''; if (kR) kR.style.transform = '';
 };
@@ -878,7 +894,7 @@ if (mob) {
       const [nx, ny] = stickVec(el, t);
       const dx = first ? 0 : nx - px, dy = first ? 0 : ny - py;
       knob.style.transform = `translate(${nx * 34}px, ${ny * 34}px)`;
-      if (left) { joyLX = nx; joyLY = ny; kf = ny < 0 ? -ny : 0; kb = ny > 0 ? ny : 0; kl = nx < 0 ? -nx : 0; kr = nx > 0 ? nx : 0; }
+      if (left) { joyLX = nx; joyLY = ny; kf = ny < 0 ? -ny : 0; kb = ny > 0 ? ny : 0; kl = kr = 0; } // left stick yaws (frame hold-turn), no strafe on touch - up/down still fly forward/back
       else { joyRX = nx; joyRY = ny; mdx += dx * 260; mdy += dy * 260; } // drag steers at once; frame() keeps turning while held
       px = nx; py = ny;
     };
@@ -903,11 +919,11 @@ if (mob) {
   };
   bindStick($('joyL'), $('knobL'), true);
   bindStick($('joyR'), $('knobR'), false);
-  // one View button (v2.9.1): each tap jumps to the next viewpoint, same path as the Digit keys.
+  // eye icon (v2.9.2): each tap jumps to the next viewpoint, same path as the Digit keys.
   // Rise/Dive/Boost hold buttons are gone on touch: rise and dive by pitching the view up or down
   // with the right stick and flying forward with the left stick.
-  const vb = $('viewBtn');
-  if (vb) vb.addEventListener('click', () => { sound(); setView((viewI + 1) % 6); });
+  const eb = $('eyeBtn');
+  if (eb) eb.addEventListener('click', () => { sound(); setView((viewI + 1) % 6); });
 }
 
 // ---------------------------------------------------------------- menu

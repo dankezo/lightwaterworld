@@ -541,20 +541,24 @@ struct VO { @builtin(position) cp: vec4f, @location(0) wp: vec3f, @location(1) n
 @fragment fn fsFish(i: VO) -> @location(0) vec4f {
   let n = normalize(i.n); let L = g.sun.xyz; let V = normalize(g.cam.xyz - i.wp);
   let z = zone(i.wp); let vv = vol(i.wp);
-  // species is encoded in the per-fish seed: default .0-.55, clownfish .55-.70, angelfish .70-.82,
-  // pufferfish .82-.90 (grown bigger in world.js), glowfish .90-1.0
+  // species is encoded in the per-fish seed: default .0-.45, eel-fish .45-.55, clownfish .55-.70,
+  // angelfish-disc .70-.82, pufferfish .82-.90 (real ball mesh now, not a grown default), glowfish .90-1.0
   var alb = mix(vec3f(.50, .68, .80), vec3f(.10, .22, .40), ss(-.05, .2, i.op.y));
   var glow = vec3f(0.);
-  if (i.sd >= .55 && i.sd < .70) {
+  if (i.sd >= .45 && i.sd < .55) {
+    // eel-fish: dark olive-brown with a pale belly stripe
+    alb = vec3f(.23, .22, .10);
+    alb = mix(alb, vec3f(.85, .82, .65), (1. - ss(-.04, .02, i.op.y)) * .9);
+  } else if (i.sd >= .55 && i.sd < .70) {
     // clownfish: orange with two white bands
     alb = vec3f(.95, .45, .08);
     let band = ss(.30, .34, i.op.x) * (1. - ss(.38, .42, i.op.x)) + ss(-.08, -.04, i.op.x) * (1. - ss(.0, .04, i.op.x));
     alb = mix(alb, vec3f(.95), clamp(band, 0., 1.) * .9);
   } else if (i.sd >= .70 && i.sd < .82) {
-    // angelfish: yellow with blue bars
+    // angelfish-disc: bright yellow with dark vertical bars
     alb = vec3f(.95, .78, .12);
     let bar = step(fract(i.op.x * 6. + .3), .38);
-    alb = mix(alb, vec3f(.15, .35, .85), bar * .85);
+    alb = mix(alb, vec3f(.08, .10, .18), bar * .85);
   } else if (i.sd >= .82 && i.sd < .90) {
     // pufferfish: pale with dark spots
     alb = vec3f(.82, .78, .62);
